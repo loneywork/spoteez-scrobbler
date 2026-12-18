@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "SpoTEEZ Scrobbler",
+  "version": "1.0.0",
+  "description": "Скробблит музыку из веб-плееров в @SpoTEEZbot.",
+  "permissions": ["storage", "alarms", "scripting", "tabs"],
+  "host_permissions": ["https://api.spoteez.cc/*"],
+  "optional_host_permissions": ["*://*/*"],
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": ["src/background.js"]
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "SpoTEEZ Scrobbler"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://music.youtube.com/*",
+        "https://music.yandex.ru/*",
+        "https://music.yandex.com/*",
+        "https://music.yandex.by/*",
+        "https://music.yandex.kz/*",
+        "https://open.spotify.com/*",
+        "https://soundcloud.com/*",
+        "https://vk.com/*",
+        "https://vk.ru/*",
+        "https://www.deezer.com/*",
+        "https://music.apple.com/*",
+        "https://listen.tidal.com/*",
+        "https://*.bandcamp.com/*",
+        "https://zvuk.com/*"
+      ],
+      "js": ["src/page.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://music.youtube.com/*",
+        "https://music.yandex.ru/*",
+        "https://music.yandex.com/*",
+        "https://music.yandex.by/*",
+        "https://music.yandex.kz/*",
+        "https://open.spotify.com/*",
+        "https://soundcloud.com/*",
+        "https://vk.com/*",
+        "https://vk.ru/*",
+        "https://www.deezer.com/*",
+        "https://music.apple.com/*",
+        "https://listen.tidal.com/*",
+        "https://*.bandcamp.com/*",
+        "https://zvuk.com/*"
+      ],
+      "js": ["src/content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "spoteez-scrobbler@spoteez.cc",
+      "strict_min_version": "128.0"
+    }
+  },
+  "minimum_chrome_version": "111"
+}

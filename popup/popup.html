@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <b>SpoTEEZ Scrobbler</b>
+  <label class="switch" title="Скробблинг включён">
+    <input type="checkbox" id="enabled"><span></span>
+  </label>
+</header>
+
+<section id="account">
+  <form id="tokenForm">
+    <input id="token" type="password" placeholder="stu_…" autocomplete="off" spellcheck="false">
+    <button type="submit">Сохранить</button>
+  </form>
+  <div id="me" class="muted">Токен: напишите <a href="https://t.me/SpoTEEZbot" target="_blank">@SpoTEEZbot</a> команду /scrobble_token</div>
+</section>
+
+<div id="error" class="alert" hidden></div>
+<div id="sub" class="alert warn" hidden>Подпишитесь на <a href="https://t.me/spoteezy" target="_blank">@spoteezy</a>, чтобы треки засчитывались.</div>
+
+<section>
+  <h3>Сейчас играет</h3>
+  <div id="np" class="muted">Ничего</div>
+</section>
+
+<section>
+  <h3>Последние <span id="queue" class="muted"></span></h3>
+  <ul id="recent"></ul>
+</section>
+
+<section>
+  <h3>Сайты</h3>
+  <div id="site"></div>
+  <ul id="sites"></ul>
+</section>
+
+<script src="popup.js"></script>
+</body>
+</html>
