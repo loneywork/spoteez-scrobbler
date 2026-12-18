@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SpoTEEZ Scrobbler",
-  "version": "1.0.0",
-  "description": "Скробблит музыку из веб-плееров в @SpoTEEZbot.",
+  "version": "1.1.0",
+  "description": "Музыка и видео в @SpoTEEZbot. Просмотры не отправляются в Last.fm.",
   "permissions": ["storage", "alarms", "scripting", "tabs"],
   "host_permissions": ["https://api.spoteez.cc/*"],
   "optional_host_permissions": ["*://*/*"],
@@ -17,6 +17,9 @@
   "content_scripts": [
     {
       "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://youtube.com/*",
         "https://music.youtube.com/*",
         "https://music.yandex.ru/*",
         "https://music.yandex.com/*",
@@ -38,6 +41,9 @@
     },
     {
       "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://youtube.com/*",
         "https://music.youtube.com/*",
         "https://music.yandex.ru/*",
         "https://music.yandex.com/*",

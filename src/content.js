@@ -18,10 +18,27 @@
   const clean = (s, max) => String(s || "").replace(/\s+/g, " ").trim().slice(0, max);
   const okUrl = (u) => typeof u === "string" && /^https?:\/\//i.test(u) && u.length <= 1024;
 
+  const host = location.hostname.toLowerCase();
+  const on = (name) => host === name || host.endsWith(`.${name}`);
+  function videoSource(s) {
+    // Music players often use a <video> element even for audio-only streams.
+    if (host === 'music.youtube.com' || /^(music\.yandex\.|open\.spotify\.|music\.apple\.|listen\.tidal\.)/.test(host) ||
+        ['soundcloud.com', 'bandcamp.com', 'deezer.com', 'zvuk.com'].some(on)) return null;
+    if (on('youtube.com') || on('youtu.be') || on('youtube-nocookie.com')) return 'YOUTUBE';
+    if (s.kino || on('kino.pub')) return 'KINOPUB';
+    if (on('rutube.ru')) return 'RUTUBE';
+    if (on('twitch.tv')) return 'TWITCH';
+    if (on('vimeo.com')) return 'VIMEO';
+    if (on('vkvideo.ru') || ((on('vk.ru') || on('vk.com')) && s.video)) return 'VK VIDEO';
+    return s.video ? 'VIDEO' : null;
+  }
+
   function trackPayload(s) {
     const p = { artist: s.artist, track: s.track };
     if (s.album) p.album = s.album;
     if (s.cover_url) p.cover_url = s.cover_url;
+    // Videos use the server's renewable 5-minute lease, even for long movies.
+    if (s.video_source) return { ...p, video_source: s.video_source };
     if (s.duration && s.duration >= 1 && s.duration <= 3600) p.duration_sec = Math.round(s.duration);
     if (s.position != null) p.position_sec = Math.max(0, Math.min(3600, Math.round(s.position)));
     return p;
@@ -36,7 +53,7 @@
   function startSession(s, key, now) {
     cur = {
       key,
-      startedAt: Math.floor(now / 1000 - (s.position || 0)),
+      startedAt: Math.floor(now / 1000 - (s.video_source ? 0 : s.position || 0)),
       listenedMs: 0,
       lastTick: now,
       lastPos: s.position,
@@ -57,13 +74,21 @@
       cover_url: okUrl(raw.cover_url) ? raw.cover_url : null,
     };
 
+    if (s) {
+      s.video_source = videoSource(s);
+      if (s.video_source) {
+        s.artist ||= s.video_source;
+        if (!s.video || !s.playing) s.playing = false;
+        if (s.video_source === 'YOUTUBE' && !/^\/(watch|shorts\/|live\/|embed\/)/.test(location.pathname)) s.playing = false;
+      }
+    }
     if (!s || !s.artist || !s.track) {
       if (cur && cur.playing) send({ type: "stop" });
       cur = null;
       return;
     }
 
-    const key = `${s.artist}\u0000${s.track}`.toLowerCase();
+    const key = `${s.video_source || ''}\u0000${s.artist}\u0000${s.track}`.toLowerCase();
     const dt = now - (cur ? cur.lastTick : now);
     const restarted =
       cur && cur.key === key && cur.scrobbled && s.position != null && cur.lastPos != null && s.position < 5 && cur.lastPos > 30;
@@ -95,6 +120,7 @@
       if (cur.listenedMs / 1000 >= needSec) {
         cur.scrobbled = true;
         const listen = { artist: s.artist, track: s.track, played_at: cur.startedAt };
+        if (s.video_source) listen.video_source = s.video_source;
         if (s.album) listen.album = s.album;
         if (s.cover_url) listen.cover_url = s.cover_url;
         send({ type: "listen", listen, site: location.hostname });

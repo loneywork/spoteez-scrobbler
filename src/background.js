@@ -65,7 +65,7 @@ async function handleResult(r) {
 
 async function nowPlaying(tabId, track, site) {
   await session.set({ owner: tabId, nowPlaying: { ...track, site, at: Date.now() } });
-  await handleResult(await api("POST", "/now-playing", track));
+  await handleResult(await api("POST", track.video_source ? "/video/now-playing" : "/now-playing", track));
 }
 
 async function stop(tabId) {
@@ -91,6 +91,7 @@ function flush() {
 
 async function doFlush() {
   const nowSec = Math.floor(Date.now() / 1000);
+  const blocked = new Set();
   for (;;) {
     let { queue = [] } = await local.get("queue");
     const fresh = queue.filter((q) => nowSec - q.played_at < MAX_AGE_SEC);
@@ -98,13 +99,26 @@ async function doFlush() {
     queue = fresh;
     if (!queue.length) return;
 
-    const batch = queue.slice(0, 50);
+    // Also protect YouTube listens left in the 1.0 offline queue.
+    for (const q of queue) {
+      if (q._site !== 'music.youtube.com' && /(^|\.)youtube\.com$/.test(q._site)) q.video_source = 'YOUTUBE';
+    }
+    const first = queue.find((q) => !blocked.has(!!q.video_source));
+    if (!first) return;
+    const video = !!first.video_source;
+    const indices = new Set();
+    const batch = queue.filter((q, i) => {
+      if (!!q.video_source !== video || indices.size >= 50) return false;
+      indices.add(i);
+      return true;
+    });
     const listens = batch.map(({ _site, ...l }) => l);
-    const r = await api("POST", "/listens", { listens });
+    const r = await api("POST", video ? "/video/listens" : "/listens", { listens });
 
     if (!r.ok && !(r.status === 400 && ["bad_listens", "bad_json", "bad_body"].includes(r.error))) {
       await handleResult(r);
-      return;
+      blocked.add(video);
+      continue;
     }
 
     const rejected = new Map(((r.data && r.data.rejected) || []).map((x) => [x.index, x.error]));
@@ -122,13 +136,13 @@ async function doFlush() {
 
     const { queue: latest = [] } = await local.get("queue");
     await local.set({
-      queue: latest.slice(batch.length),
+      queue: latest.filter((_, i) => !indices.has(i)),
       recent: recent.slice(0, RECENT_LIMIT),
       subscription: r.data && r.data.subscription_required ? { required: true, channel: r.data.channel || "https://t.me/spoteezy" } : { required: false },
     });
 
     if (r.ok && r.data.subscription_required) await setError("subscription_required");
-    else await handleResult(r);
+    else if (!blocked.size) await handleResult(r);
   }
 }
 

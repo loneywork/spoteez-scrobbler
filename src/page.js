@@ -41,10 +41,32 @@
 
   function snapshot() {
     const md = ms && ms.metadata;
-    if (!md || !md.title) return null;
-
-    const els = elements();
+    const kino = document.querySelector('.kp-player media-player#player');
+    const els = kino ? [...kino.querySelectorAll('video')] : elements();
     const playingEl = els.find((el) => !el.paused && !el.ended && el.readyState > 2);
+    const text = (selector) => document.querySelector(selector)?.textContent?.trim();
+    if (kino) {
+      // The trailer is another video outside the main player. Do not track it.
+      const title = text('.player-title-main-ru') || text('.player-title-main-original') || text('h1');
+      const main = playingEl || els[0];
+      if (!title || !main) return null;
+      return {
+        kino: true, video: true, artist: 'KinoPub',
+        track: [title, text('.player-title-sub')].filter(Boolean).join(' · '),
+        duration: main.duration, position: main.currentTime, playing: !!playingEl,
+      };
+    }
+    const video = playingEl || els.find((el) => el.tagName === 'VIDEO' && el.currentTime > 0);
+    if (video?.tagName === 'VIDEO') {
+      if (video.closest('.ad-showing, .ad-interrupting')) return null;
+      return {
+        video: true, playing: !!playingEl, duration: video.duration, position: video.currentTime,
+        artist: md?.artist || text('ytd-watch-metadata #owner #channel-name') || '',
+        track: md?.title || text('ytd-watch-metadata h1') || document.querySelector('meta[property="og:title"]')?.content || document.title,
+        album: md?.album, cover_url: pickCover(md?.artwork),
+      };
+    }
+    if (!md?.title) return null;
     const el = playingEl || els.find((el) => Number.isFinite(el.duration) && el.duration > 0 && el.currentTime > 0);
 
     let playing;
